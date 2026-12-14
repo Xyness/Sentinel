@@ -50,7 +50,7 @@ gone too.
 
 **Generating.** The simulator produces BTC/ETH/BNB against USDT with configurable rates of price
 spikes, volume spikes and flash crashes, labelling each event so you can measure yourself
-afterwards. The Binance connector streams real trades and needs no API key. Both emit the same
+afterwards. The Binance connector streams live trades and needs no API key. Both emit the same
 shape:
 
 ```json
@@ -74,7 +74,7 @@ than the market.
 **Training.** Isolation Forest, 200 estimators, over the five features with a StandardScaler in
 front. The contamination is read off the labels rather than pinned, which matters more than it
 sounds like it does, see below. On simulated data there's an 80/20 split and a classification
-report, since the labels exist. On real data it's fully unsupervised, because there's nothing to
+report, since the labels exist. On live data it's fully unsupervised, because there's nothing to
 score against. The job keeps running and refits every `RETRAIN_INTERVAL_SECONDS` as the feature
 store grows, writing the bundle by rename so the API never reads one half-written.
 
@@ -165,7 +165,7 @@ Two changes. `ANOMALY_PROBABILITY` defaults to 0.00085, which is the solution of
 the contamination off the labels instead of assuming it, clamped to `[0.005, 0.25]` because a
 measured rate outside that says the generator wants turning down, not the model.
 
-### What it actually scores
+### What it scores
 
 The model carries its own scorecard. Training measures precision, recall and f1 on the holdout,
 puts them in the bundle, and the API serves them:
@@ -288,10 +288,10 @@ Covers the simulator's event structure and log returns, the Binance connector's 
 and message parsing, preprocessing, the contamination arithmetic and the shape of the bundle,
 the model reloading itself when training writes a new one, the prediction store, the retraining
 loop, the API schemas and endpoints, config defaults and overrides, the scorer and the terminal
-client. All of it offline: the scorer's tests write real Parquet into a temp directory and the
+client. All of it offline: the scorer's tests write Parquet files into a temp directory and the
 client's stand the API up in-process behind an `httpx` mock transport, so nothing binds a port.
 
-The Spark side is JUnit, and it runs a real local SparkSession over batch DataFrames:
+The Spark side is JUnit, and it runs a local SparkSession over batch DataFrames:
 
 ```bash
 cd spark-java && mvn test
